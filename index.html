@@ -54,10 +54,10 @@ li button{width:auto;padding:4px 10px;font-size:.8rem}
 <div class="coin" aria-hidden="true">Rp</div>
 <h1>Selamat datang di Kas Kelas <b>HEXVIEL</b></h1>
 <form id="fL">
-<input type="email" id="email" placeholder="Email" aria-label="Email" autocomplete="username" required>
 <input type="password" id="sandi" placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="current-password" required>
 <button>Masuk</button>
 </form>
+<p id="pesan" role="status">Khusus bendahara dan guru.</p>
 <small style="color:#fff">Didukung oleh: Alif Laam Miim</small>
 </div>
 
@@ -113,13 +113,14 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-// GANTI dengan konfigurasi dari Firebase Console
 const firebaseConfig={
-  apiKey:'ISI_API_KEY',
-  authDomain:'ISI_PROJECT.firebaseapp.com',
-  projectId:'ISI_PROJECT_ID',
-  appId:'ISI_APP_ID'
+  apiKey:'AIzaSyBILh37LXzQB8tQCPXAuUM1fYTobkb1Nio',
+  authDomain:'kelas-hexviel.firebaseapp.com',
+  projectId:'kelas-hexviel',
+  appId:'1:163764662530:web:b818f108ae2cca0ab5921b'
 };
+// Email akun di Firebase Authentication (tidak perlu diketik saat masuk)
+const AKUN=['bendahara@hexviel.kelas','guru@hexviel.kelas'];
 
 const $=id=>document.getElementById(id);
 const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
@@ -274,41 +275,38 @@ function bersih(){
   selesai();$('fI').reset();status('');render();
   $('app').hidden=true;$('welcome').hidden=false;
 }
-
-if(firebaseConfig.apiKey.startsWith('ISI_')){
-  $('pesan').textContent='Konfigurasi Firebase belum diisi.';
-  $('fL').onsubmit=e=>e.preventDefault();
-}else{
-  const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
-  $('fL').onsubmit=async e=>{
-    e.preventDefault();$('pesan').textContent='Memeriksa…';
-    try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('sandi').value);$('sandi').value=''}
-    catch(err){$('pesan').textContent='Gagal masuk. Periksa email, kata sandi, dan koneksi.'}
-  };
-  $('keluarAkun').onclick=()=>signOut(auth);
-  onAuthStateChanged(auth,async user=>{
-    bersih();
-    if(!user)return;
-    let peran;
-    try{peran=(await getDoc(doc(db,'peran',user.uid))).data()?.peran}catch(e){}
-    if(peran!=='bendahara'&&peran!=='guru'){
-      await signOut(auth);$('pesan').textContent='Akun ini tidak punya akses.';return;
-    }
-    admin=peran==='bendahara';
-    document.querySelectorAll('.admin').forEach(el=>el.hidden=!admin);
-    $('pesan').textContent='Khusus bendahara dan guru.';
-    $('welcome').hidden=true;$('app').hidden=false;status('Memuat data…');
-    const error=()=>status('Data gagal dimuat. Periksa koneksi atau hak akses.');
-    const dengar=(c,f)=>stop.push(onSnapshot(collection(db,c),s=>{f(s.docs.map(d=>({...d.data(),id:d.id})));render();if($('status').textContent==='Memuat data…')status('')},error));
-    dengar('anggota',d=>{people=d.sort((a,b)=>String(a.nama).localeCompare(String(b.nama)));options()});
-    dengar('transaksi',d=>{rows=d.sort((a,b)=>b.tgl.localeCompare(a.tgl)||b.id.localeCompare(a.id))});
-    dengar('atur',d=>{
-      if(!d[0])return atur=null;
-      const {id,...v}=d[0];atur=v;
-      ['nominal','periode','mulai'].forEach(f=>$(f).value=v[f]);
-    });
+const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+$('fL').onsubmit=async e=>{
+  e.preventDefault();$('pesan').textContent='Memeriksa…';
+  let kode='';
+  for(const email of AKUN){
+    try{await signInWithEmailAndPassword(auth,email,$('sandi').value);$('sandi').value='';return}catch(err){kode=err.code}
+  }
+  $('pesan').textContent='Gagal masuk. Periksa kata sandi dan koneksi ('+kode+').';
+};
+$('keluarAkun').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{
+  bersih();
+  if(!user)return;
+  let peran;
+  try{peran=(await getDoc(doc(db,'peran',user.uid))).data()?.peran}catch(e){}
+  if(peran!=='bendahara'&&peran!=='guru'){
+    await signOut(auth);$('pesan').textContent='Akun ini tidak punya akses.';return;
+  }
+  admin=peran==='bendahara';
+  document.querySelectorAll('.admin').forEach(el=>el.hidden=!admin);
+  $('pesan').textContent='Khusus bendahara dan guru.';
+  $('welcome').hidden=true;$('app').hidden=false;scrollTo(0,0);status('Memuat data…');
+  const error=()=>status('Data gagal dimuat. Periksa koneksi atau hak akses.');
+  const dengar=(c,f)=>stop.push(onSnapshot(collection(db,c),x=>{f(x.docs.map(d=>({...d.data(),id:d.id})));render();if($('status').textContent==='Memuat data…')status('')},error));
+  dengar('anggota',d=>{people=d.sort((a,b)=>String(a.nama).localeCompare(String(b.nama)));options()});
+  dengar('transaksi',d=>{rows=d.sort((a,b)=>b.tgl.localeCompare(a.tgl)||b.id.localeCompare(a.id))});
+  dengar('atur',d=>{
+    if(!d[0])return atur=null;
+    const {id,...v}=d[0];atur=v;
+    ['nominal','periode','mulai'].forEach(f=>$(f).value=v[f]);
   });
-}
+});
 </script>
 </body>
 </html>
