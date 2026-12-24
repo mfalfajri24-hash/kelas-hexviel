@@ -288,10 +288,10 @@ $('keluarAkun').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{
   bersih();
   if(!user)return;
-  let peran;
-  try{peran=(await getDoc(doc(db,'peran',user.uid))).data()?.peran}catch(e){}
+  let peran,sebab='';
+  try{peran=(await getDoc(doc(db,'peran',user.uid))).data()?.peran;if(peran===undefined)sebab='dokumen peran tidak ditemukan atau tanpa bidang peran';else sebab='nilai peran: "'+peran+'"'}catch(e){sebab=e.code||e.message}
   if(peran!=='bendahara'&&peran!=='guru'){
-    await signOut(auth);$('pesan').textContent='Akun ini tidak punya akses.';return;
+    await signOut(auth);$('pesan').textContent='Akun ini tidak punya akses. Sebab: '+sebab+'. UID: '+user.uid;return;
   }
   admin=peran==='bendahara';
   document.querySelectorAll('.admin').forEach(el=>el.hidden=!admin);
