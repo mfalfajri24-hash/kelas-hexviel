@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 env:
-  APP_NAME: "Warung Kami"
-  APP_ID: "com.kelas hexviel.app"
+  APP_NAME: "kelas hexviel"
+  APP_ID: "com.kelashexviel.app"
 
 jobs:
   build:
