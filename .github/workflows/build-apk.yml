@@ -10,7 +10,7 @@ permissions:
 
 env:
   APP_NAME: "Warung Kami"
-  APP_ID: "com.warungkami.app"
+  APP_ID: "com.kelas hexviel.app"
 
 jobs:
   build:
